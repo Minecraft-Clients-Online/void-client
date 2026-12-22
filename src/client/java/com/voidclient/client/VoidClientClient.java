@@ -35,7 +35,7 @@ public class VoidClientClient implements ClientModInitializer {
         // 2. Open menu when keybind is pressed
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.consumeClick()) {
-                if (client.gui.screen == null) {
+                if (client.gui.screen() == null) {
                     client.gui.setScreen(new VoidClickGuiScreen(null));
                 }
             }
@@ -45,7 +45,7 @@ public class VoidClientClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("void").executes(context -> {
                 Minecraft client = context.getSource().getClient();
-                client.execute(() -> client.gui.setScreen(new VoidClickGuiScreen(client.gui.screen)));
+                client.execute(() -> client.gui.setScreen(new VoidClickGuiScreen(client.gui.screen())));
                 return Command.SINGLE_SUCCESS;
             }));
         });
