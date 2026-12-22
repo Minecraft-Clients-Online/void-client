@@ -24,6 +24,8 @@ public class VoidClientClient implements ClientModInitializer {
     private static int fov = 70, ticks = 0;
     private static boolean zooming = false;
     private static final EquipmentSlot[] SLOTS = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
+    private static final String[] DRUM_FULL = { "..XXXX...", ".X....X..", "X......X.", "X......X.", "X.....X..", ".X...XX..", "..XXX..X.", ".......XX", "........X" };
+    private static final String[] DRUM_HALF = { ".....X...", "......X..", ".......X.", ".......X.", "......X..", ".....XX..", ".......X.", ".......XX", "........X" };
 
     @Override
     public void onInitializeClient() {
@@ -96,12 +98,11 @@ public class VoidClientClient implements ClientModInitializer {
             for (int i = 0; i < 10; i++) {
                 float pts = s - i * 2f;
                 if (pts <= 0f) break;
-                int x = r - i * 8 - 9, l = pts >= 1.5f ? x : x + 4;
-                g.fill(l + 1, top + 1, x + 8, top + 8, 0x55FFAA00);
-                g.fill(l, top, x + 9, top + 1, 0xFFFFB800);
-                g.fill(l, top + 8, x + 9, top + 9, 0xFFFFB800);
-                g.fill(l, top, l + 1, top + 9, 0xFFFFB800);
-                g.fill(x + 8, top, x + 9, top + 9, 0xFFFFB800);
+                int x = r - i * 8 - 9;
+                String[] shape = pts >= 1.5f ? DRUM_FULL : DRUM_HALF;
+                for (int py = 0; py < 9; py++)
+                    for (int px = 0; px < 9; px++)
+                        if (shape[py].charAt(px) == 'X') g.fill(x + px, top + py, x + px + 1, top + py + 1, 0xFFFFD700);
             }
         });
     }
