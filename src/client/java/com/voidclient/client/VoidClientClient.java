@@ -1,4 +1,4 @@
-package com.voidclient;
+package com.voidclient.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.Command;
@@ -27,7 +27,7 @@ public class VoidClientClient implements ClientModInitializer {
 
         openGuiKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.void-client.clickgui",
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_RSHIFT,
                 category
         ));
@@ -35,17 +35,17 @@ public class VoidClientClient implements ClientModInitializer {
         // 2. Open ClickGUI when keybind is pressed
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.consumeClick()) {
-                if (client.screen == null) {
-                    client.setScreen(new VoidClickGuiScreen());
+                if (client.gui.screen == null) {
+                    client.gui.setScreen(new VoidClickGuiScreen());
                 }
             }
         });
 
-        // 3. Register /void command (ideal for mobile / MJLauncher)
+        // 3. Register /void command (for mobile / MJLauncher)
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("void").executes(context -> {
                 Minecraft client = context.getSource().getClient();
-                client.execute(() -> client.setScreen(new VoidClickGuiScreen()));
+                client.execute(() -> client.gui.setScreen(new VoidClickGuiScreen()));
                 return Command.SINGLE_SUCCESS;
             }));
         });
