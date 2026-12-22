@@ -20,7 +20,7 @@ public class VoidClientClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // 1. Rebindable Keybind (Default: Right Shift - changeable in Options > Controls)
+        // 1. Register keybind category and key mapping (Default: Right Shift)
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("void-client", "main")
         );
@@ -32,29 +32,32 @@ public class VoidClientClient implements ClientModInitializer {
                 category
         ));
 
-        // 2. Open ClickGUI when keybind is pressed
+        // 2. Open menu when keybind is pressed
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.consumeClick()) {
                 if (client.gui.screen == null) {
-                    client.gui.setScreen(new VoidClickGuiScreen());
+                    client.gui.setScreen(new VoidClickGuiScreen(null));
                 }
             }
         });
 
-        // 3. Register /void command (for mobile / MJLauncher)
+        // 3. Register /void command
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("void").executes(context -> {
                 Minecraft client = context.getSource().getClient();
-                client.execute(() -> client.gui.setScreen(new VoidClickGuiScreen()));
+                client.execute(() -> client.gui.setScreen(new VoidClickGuiScreen(client.gui.screen)));
                 return Command.SINGLE_SUCCESS;
             }));
         });
     }
 
-    // Touch-Friendly ClickGUI Screen (Minecraft 26.3 rendering API)
+    // Touch-Friendly Menu Screen (Minecraft 26.3 rendering API)
     public static class VoidClickGuiScreen extends Screen {
-        public VoidClickGuiScreen() {
+        private final Screen parent;
+
+        public VoidClickGuiScreen(Screen parent) {
             super(Component.literal("Void Client"));
+            this.parent = parent;
         }
 
         @Override
@@ -66,7 +69,7 @@ public class VoidClientClient implements ClientModInitializer {
 
             this.addRenderableWidget(Button.builder(Component.literal("Close Menu"), button -> {
                 this.onClose();
-            }).bounds(startX + 20, startY + panelHeight - 32, panelWidth - 40, 22).build());
+            }).bounds(startX + 20, startY + panelHeight - 32, panelWidth - 40, 20).build());
         }
 
         @Override
@@ -88,6 +91,13 @@ public class VoidClientClient implements ClientModInitializer {
             graphics.centeredText(this.font, "No modules added yet", this.width / 2, startY + 65, 0xFFAAAAAA);
 
             super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override
+        public void onClose() {
+            if (this.minecraft != null) {
+                this.minecraft.gui.setScreen(this.parent);
+            }
         }
 
         @Override
