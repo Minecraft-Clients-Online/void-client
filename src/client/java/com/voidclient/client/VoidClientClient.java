@@ -23,7 +23,7 @@ import net.minecraft.world.effect.MobEffects;
 public class VoidClientClient implements ClientModInitializer {
     public static KeyMapping openGuiKey;
     public static boolean fullbright = false, hud = true, zoom = false, autoSprint = false;
-    private static int savedFov = 70;
+    private static int savedFov = 70, forwardTicks = 0;
     private static boolean wasZooming = false;
 
     @Override
@@ -40,10 +40,15 @@ public class VoidClientClient implements ClientModInitializer {
                     MobEffectInstance e = c.player.getEffect(MobEffects.NIGHT_VISION);
                     if (e != null && e.isInfiniteDuration()) c.player.removeEffect(MobEffects.NIGHT_VISION);
                 }
-                if (autoSprint && c.options != null) {
-                    boolean fwd = c.options.keyUp.isDown() || (c.player.input != null && c.player.input.getMoveVector().y > 0.85f);
-                    if (fwd && !c.player.isShiftKeyDown() && !c.player.horizontalCollision && c.player.getFoodData().getFoodLevel() > 6) {
-                        c.player.setSprinting(true);
+                if (c.options != null) {
+                    if (autoSprint && c.options.keyUp.isDown() && !c.player.isShiftKeyDown()) {
+                        forwardTicks++;
+                        if (forwardTicks >= 7) c.options.keySprint.setDown(true);
+                    } else {
+                        if (forwardTicks > 0) {
+                            forwardTicks = 0;
+                            c.options.keySprint.setDown(false);
+                        }
                     }
                 }
             }
