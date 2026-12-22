@@ -17,23 +17,21 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 public class VoidClientClient implements ClientModInitializer {
     public static KeyMapping openGuiKey;
 
-    // Module states (toggled in the Void Client menu)
     public static boolean fullbrightEnabled = false;
     public static boolean hudEnabled = true;
     public static boolean zoomEnabled = false;
 
-    // Saved vanilla settings to restore cleanly
-    private static double savedGamma = 1.0;
     private static int savedFov = 70;
     private static boolean wasZooming = false;
 
     @Override
     public void onInitializeClient() {
-        // 1. Menu keybind (Default: Right Shift)
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("void-client", "main")
         );
@@ -45,7 +43,6 @@ public class VoidClientClient implements ClientModInitializer {
                 category
         ));
 
-        // 2. Client tick handler: Menu keybind, Fullbright, and Zoom
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.consumeClick()) {
                 if (client.gui.screen() == null) {
@@ -53,32 +50,40 @@ public class VoidClientClient implements ClientModInitializer {
                 }
             }
 
-            if (client.options == null) return;
-
-            // Fullbright logic
-            if (fullbrightEnabled) {
-                if (client.options.gamma().get() < 15.0) {
-                    savedGamma = client.options.gamma().get();
-                    client.options.gamma().set(16.0);
+            if (client.player != null) {
+                if (fullbrightEnabled) {
+                    if (!client.player.hasEffect(MobEffects.NIGHT_VISION)) {
+                        client.player.addEffect(new MobEffectInstance(
+                                MobEffects.NIGHT_VISION,
+                                -1,
+                                0,
+                                false,
+                                false,
+                                false
+                        ));
+                    }
+                } else if (client.player.hasEffect(MobEffects.NIGHT_VISION)) {
+                    MobEffectInstance current = client.player.getEffect(MobEffects.NIGHT_VISION);
+                    if (current != null && current.isInfiniteDuration()) {
+                        client.player.removeEffect(MobEffects.NIGHT_VISION);
+                    }
                 }
-            } else if (client.options.gamma().get() > 1.0 && savedGamma <= 1.0) {
-                client.options.gamma().set(savedGamma);
             }
 
-            // Zoom logic (controlled strictly by the menu toggle)
-            if (zoomEnabled && !wasZooming) {
-                savedFov = client.options.fov().get();
-                client.options.fov().set(25);
-                client.options.smoothCamera = true;
-                wasZooming = true;
-            } else if (!zoomEnabled && wasZooming) {
-                client.options.fov().set(savedFov);
-                client.options.smoothCamera = false;
-                wasZooming = false;
+            if (client.options != null) {
+                if (zoomEnabled && !wasZooming) {
+                    savedFov = client.options.fov().get();
+                    client.options.fov().set(25);
+                    client.options.smoothCamera = true;
+                    wasZooming = true;
+                } else if (!zoomEnabled && wasZooming) {
+                    client.options.fov().set(savedFov);
+                    client.options.smoothCamera = false;
+                    wasZooming = false;
+                }
             }
         });
 
-        // 3. Register /void command for mobile chat access
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("void").executes(context -> {
                 Minecraft client = context.getSource().getClient();
@@ -87,7 +92,6 @@ public class VoidClientClient implements ClientModInitializer {
             }));
         });
 
-        // 4. Register FPS & Ping HUD overlay (automatically hides with F1)
         HudElementRegistry.attachElementAfter(
                 VanillaHudElements.MISC_OVERLAYS,
                 Identifier.fromNamespaceAndPath("void-client", "stats_hud"),
@@ -110,7 +114,6 @@ public class VoidClientClient implements ClientModInitializer {
                     int x = 6;
                     int y = 42;
 
-                    // Semi-transparent dark pill background + purple left accent bar
                     graphics.fill(x - 3, y - 2, x + textWidth + 4, y + 10, 0x9014141E);
                     graphics.fill(x - 3, y - 2, x - 1, y + 10, 0xFF7B3FE4);
                     graphics.text(client.font, hudText, x + 1, y, 0xFFFFFFFF, true);
@@ -120,17 +123,25 @@ public class VoidClientClient implements ClientModInitializer {
 
     public static void toggleFullbright(Minecraft client) {
         fullbrightEnabled = !fullbrightEnabled;
-        if (client != null && client.options != null) {
+        if (client != null && client.player != null) {
             if (fullbrightEnabled) {
-                savedGamma = client.options.gamma().get();
-                client.options.gamma().set(16.0);
+                client.player.addEffect(new MobEffectInstance(
+                        MobEffects.NIGHT_VISION,
+                        -1,
+                        0,
+                        false,
+                        false,
+                        false
+                ));
             } else {
-                client.options.gamma().set(savedGamma);
+                MobEffectInstance current = client.player.getEffect(MobEffects.NIGHT_VISION);
+                if (current != null && current.isInfiniteDuration()) {
+                    client.player.removeEffect(MobEffects.NIGHT_VISION);
+                }
             }
         }
     }
 
-    // Touch-Friendly ClickGUI Screen
     public static class VoidClickGuiScreen extends Screen {
         private final Screen parent;
 
@@ -148,25 +159,21 @@ public class VoidClientClient implements ClientModInitializer {
             int btnWidth = panelWidth - 40;
             int btnX = startX + 20;
 
-            // Button 1: Fullbright Toggle
             this.addRenderableWidget(Button.builder(getFullbrightLabel(), button -> {
                 toggleFullbright(this.minecraft);
                 button.setMessage(getFullbrightLabel());
             }).bounds(btnX, startY + 34, btnWidth, 20).build());
 
-            // Button 2: FPS & Ping HUD Toggle
             this.addRenderableWidget(Button.builder(getHudLabel(), button -> {
                 hudEnabled = !hudEnabled;
                 button.setMessage(getHudLabel());
             }).bounds(btnX, startY + 60, btnWidth, 20).build());
 
-            // Button 3: Zoom Toggle
             this.addRenderableWidget(Button.builder(getZoomLabel(), button -> {
                 zoomEnabled = !zoomEnabled;
                 button.setMessage(getZoomLabel());
             }).bounds(btnX, startY + 86, btnWidth, 20).build());
 
-            // Close Menu Button
             this.addRenderableWidget(Button.builder(Component.literal("Close Menu"), button -> {
                 this.onClose();
             }).bounds(btnX, startY + panelHeight - 28, btnWidth, 20).build());
@@ -193,11 +200,9 @@ public class VoidClientClient implements ClientModInitializer {
             int startX = (this.width - panelWidth) / 2;
             int startY = (this.height - panelHeight) / 2;
 
-            // Dark panel + purple header bar
             graphics.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xE614141E);
             graphics.fill(startX, startY, startX + panelWidth, startY + 24, 0xFF5B2C8E);
 
-            // Title
             graphics.centeredText(this.font, "VOID CLIENT 26.3", this.width / 2, startY + 8, 0xFFFFFFFF);
 
             super.extractRenderState(graphics, mouseX, mouseY, partialTick);
