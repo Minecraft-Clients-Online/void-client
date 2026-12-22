@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -86,13 +87,14 @@ public class VoidClientClient implements ClientModInitializer {
             }));
         });
 
-        // 4. Register FPS & Ping HUD overlay
-        HudElementRegistry.addLast(
+        // 4. Register FPS & Ping HUD overlay (automatically hides with F1)
+        HudElementRegistry.attachElementAfter(
+                VanillaHudElements.MISC_OVERLAYS,
                 Identifier.fromNamespaceAndPath("void-client", "stats_hud"),
                 (graphics, deltaTracker) -> {
                     if (!hudEnabled) return;
                     Minecraft client = Minecraft.getInstance();
-                    if (client.player == null || client.gui.isHidden()) return;
+                    if (client.player == null) return;
 
                     int fps = client.getFps();
                     int ping = 0;
@@ -106,7 +108,7 @@ public class VoidClientClient implements ClientModInitializer {
                     String hudText = fps + " FPS  |  " + ping + " ms";
                     int textWidth = client.font.width(hudText);
                     int x = 6;
-                    int y = 6;
+                    int y = 42;
 
                     // Semi-transparent dark pill background + purple left accent bar
                     graphics.fill(x - 3, y - 2, x + textWidth + 4, y + 10, 0x9014141E);
