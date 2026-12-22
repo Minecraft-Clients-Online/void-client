@@ -92,7 +92,7 @@ public class VoidClientClient implements ClientModInitializer {
                 (graphics, deltaTracker) -> {
                     if (!hudEnabled) return;
                     Minecraft client = Minecraft.getInstance();
-                    if (client.player == null || client.options.hideGui) return;
+                    if (client.player == null || client.gui.isHidden()) return;
 
                     int fps = client.getFps();
                     int ping = 0;
