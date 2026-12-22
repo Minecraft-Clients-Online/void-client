@@ -6,8 +6,21 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack template if zip exists
+        run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -o *.zip
+            rm -f *.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@github.com"
+            git add .
+            git commit -m "Unpack template files" || true
+            git push || true
+          fi
       - uses: actions/setup-java@v4
         with:
           java-version: '25'
