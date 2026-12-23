@@ -25,7 +25,7 @@ import net.minecraft.world.phys.HitResult;
 
 public class VoidClientClient implements ClientModInitializer {
     public static KeyMapping key;
-    public static boolean fb = false, fps = true, ping = true, zoom = false, sprint = false, armor = true, sat = true, reach = true;
+    public static boolean fb = false, fps = true, ping = true, zoom = false, sprint = false, armor = true, sat = true, reach = true, offhand = true;
     private static int fov = 70, ticks = 0;
     private static boolean zooming = false;
     private static final EquipmentSlot[] SLOTS = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
@@ -95,6 +95,26 @@ public class VoidClientClient implements ClientModInitializer {
             }
         });
 
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("void-client", "offhand"), (g, t) -> {
+            var c = Minecraft.getInstance();
+            if (!offhand || c.player == null) return;
+            ItemStack st = c.player.getOffhandItem();
+            int x = c.getWindow().getGuiScaledWidth() / 2 - 142;
+            int y = c.getWindow().getGuiScaledHeight() - 21;
+            int accent = st.isEmpty() ? 0xFFFF5555 : 0xFF7B3FE4;
+            g.fill(x, y, x + 22, y + 20, 0x9014141E);
+            g.fill(x, y, x + 2, y + 20, accent);
+            if (!st.isEmpty()) {
+                g.item(st, x + 4, y + 2);
+                if (st.getCount() > 1) {
+                    String cnt = String.valueOf(st.getCount());
+                    g.text(c.font, cnt, x + 20 - c.font.width(cnt), y + 11, 0xFFFFFFFF, true);
+                }
+            } else {
+                g.text(c.font, "-", x + 9, y + 6, 0xFFFF5555, true);
+            }
+        });
+
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath("void-client", "reach"), (g, t) -> {
             var c = Minecraft.getInstance();
             if (!reach || c.player == null || c.level == null) return;
@@ -148,7 +168,7 @@ public class VoidClientClient implements ClientModInitializer {
 
         @Override
         protected void init() {
-            int x = (width - 240) / 2 + 12, y = (height - 194) / 2;
+            int x = (width - 240) / 2 + 12, y = (height - 218) / 2;
             addRenderableWidget(Button.builder(lbl("Fullbright", fb), b -> { fb = !fb; b.setMessage(lbl("Fullbright", fb)); }).bounds(x, y + 30, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("Auto-Sprint", sprint), b -> { sprint = !sprint; b.setMessage(lbl("Auto-Sprint", sprint)); }).bounds(x + 111, y + 30, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("FPS HUD", fps), b -> { fps = !fps; b.setMessage(lbl("FPS HUD", fps)); }).bounds(x, y + 54, 105, 20).build());
@@ -157,7 +177,8 @@ public class VoidClientClient implements ClientModInitializer {
             addRenderableWidget(Button.builder(lbl("Armor HUD", armor), b -> { armor = !armor; b.setMessage(lbl("Armor HUD", armor)); }).bounds(x + 111, y + 78, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("Zoom", zoom), b -> { zoom = !zoom; b.setMessage(lbl("Zoom", zoom)); }).bounds(x, y + 102, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("Reach HUD", reach), b -> { reach = !reach; b.setMessage(lbl("Reach HUD", reach)); }).bounds(x + 111, y + 102, 105, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> { fb = fps = ping = sat = armor = zoom = sprint = reach = false; clearWidgets(); init(); }).bounds(x, y + 126, 216, 20).build());
+            addRenderableWidget(Button.builder(lbl("Offhand HUD", offhand), b -> { offhand = !offhand; b.setMessage(lbl("Offhand HUD", offhand)); }).bounds(x, y + 126, 105, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> { fb = fps = ping = sat = armor = zoom = sprint = reach = offhand = false; clearWidgets(); init(); }).bounds(x + 111, y + 126, 105, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Close Menu"), b -> onClose()).bounds(x, y + 162, 216, 20).build());
         }
 
@@ -165,8 +186,8 @@ public class VoidClientClient implements ClientModInitializer {
 
         @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
             g.fill(0, 0, width, height, 0x88000000);
-            int x = (width - 240) / 2, y = (height - 194) / 2;
-            g.fill(x, y, x + 240, y + 194, 0xE614141E);
+            int x = (width - 240) / 2, y = (height - 218) / 2;
+            g.fill(x, y, x + 240, y + 218, 0xE614141E);
             g.fill(x, y, x + 240, y + 24, 0xFF5B2C8E);
             g.centeredText(font, "VOID CLIENT 26.3", width / 2, y + 8, 0xFFFFFFFF);
             super.extractRenderState(g, mx, my, pt);
