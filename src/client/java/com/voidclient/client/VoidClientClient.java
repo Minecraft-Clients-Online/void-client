@@ -16,11 +16,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class VoidClientClient implements ClientModInitializer {
     public static KeyMapping key;
-    public static boolean fb = false, fps = true, ping = true, zoom = false, sprint = false, armor = true, sat = true;
+    public static boolean fb = false, fps = true, ping = true, zoom = false, sprint = false, armor = true, sat = true, reach = true;
     private static int fov = 70, ticks = 0;
     private static boolean zooming = false;
     private static final EquipmentSlot[] SLOTS = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
@@ -90,6 +94,27 @@ public class VoidClientClient implements ClientModInitializer {
             }
         });
 
+        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath("void-client", "reach"), (g, t) -> {
+            var c = Minecraft.getInstance();
+            if (!reach || c.player == null || c.options.hideGui) return;
+            if (c.hitResult != null && c.hitResult.getType() == HitResult.Type.ENTITY) {
+                var target = ((EntityHitResult) c.hitResult).getEntity();
+                if (target instanceof LivingEntity living && living.isAlive()) {
+                    double maxReach = c.player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+                    if (c.player.getEyePosition().distanceToSqr(c.hitResult.getLocation()) <= maxReach * maxReach) {
+                        int cx = c.getWindow().getGuiScaledWidth() / 2;
+                        int cy = c.getWindow().getGuiScaledHeight() / 2;
+                        int r = 8;
+                        int col = 0xFFFF5555;
+                        g.fill(cx - r, cy - r, cx + r, cy - r + 1, col);
+                        g.fill(cx - r, cy + r - 1, cx + r, cy + r, col);
+                        g.fill(cx - r, cy - r, cx - r + 1, cy + r, col);
+                        g.fill(cx + r - 1, cy - r, cx + r, cy + r, col);
+                    }
+                }
+            }
+        });
+
         HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR, Identifier.fromNamespaceAndPath("void-client", "sat"), (g, t) -> {
             var c = Minecraft.getInstance();
             if (!sat || c.player == null || c.gameMode == null || !c.gameMode.canHurtPlayer()) return;
@@ -106,14 +131,13 @@ public class VoidClientClient implements ClientModInitializer {
             }
         });
     }
-
     public static class VoidGui extends Screen {
         private final Screen p;
         public VoidGui(Screen p) { super(Component.literal("Void Client")); this.p = p; }
 
         @Override
         protected void init() {
-            int x = (width - 240) / 2 + 12, y = (height - 170) / 2;
+            int x = (width - 240) / 2 + 12, y = (height - 194) / 2;
             addRenderableWidget(Button.builder(lbl("Fullbright", fb), b -> { fb = !fb; b.setMessage(lbl("Fullbright", fb)); }).bounds(x, y + 30, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("Auto-Sprint", sprint), b -> { sprint = !sprint; b.setMessage(lbl("Auto-Sprint", sprint)); }).bounds(x + 111, y + 30, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("FPS HUD", fps), b -> { fps = !fps; b.setMessage(lbl("FPS HUD", fps)); }).bounds(x, y + 54, 105, 20).build());
@@ -121,17 +145,17 @@ public class VoidClientClient implements ClientModInitializer {
             addRenderableWidget(Button.builder(lbl("AppleSkin", sat), b -> { sat = !sat; b.setMessage(lbl("AppleSkin", sat)); }).bounds(x, y + 78, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("Armor HUD", armor), b -> { armor = !armor; b.setMessage(lbl("Armor HUD", armor)); }).bounds(x + 111, y + 78, 105, 20).build());
             addRenderableWidget(Button.builder(lbl("Zoom", zoom), b -> { zoom = !zoom; b.setMessage(lbl("Zoom", zoom)); }).bounds(x, y + 102, 105, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> { fb = fps = ping = sat = armor = zoom = sprint = false; clearWidgets(); init(); }).bounds(x + 111, y + 102, 105, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Close Menu"), b -> onClose()).bounds(x, y + 138, 216, 20).build());
+            addRenderableWidget(Button.builder(lbl("Reach HUD", reach), b -> { reach = !reach; b.setMessage(lbl("Reach HUD", reach)); }).bounds(x + 111, y + 102, 105, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Disable All"), b -> { fb = fps = ping = sat = armor = zoom = sprint = reach = false; clearWidgets(); init(); }).bounds(x, y + 126, 216, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Close Menu"), b -> onClose()).bounds(x, y + 162, 216, 20).build());
         }
 
         private Component lbl(String n, boolean on) { return Component.literal(n + ": " + (on ? "§aON" : "§cOFF")); }
 
-        @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+        @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
             g.fill(0, 0, width, height, 0x88000000);
-            int x = (width - 240) / 2, y = (height - 170) / 2;
-            g.fill(x, y, x + 240, y + 170, 0xE614141E);
+            int x = (width - 240) / 2, y = (height - 194) / 2;
+            g.fill(x, y, x + 240, y + 194, 0xE614141E);
             g.fill(x, y, x + 240, y + 24, 0xFF5B2C8E);
             g.centeredText(font, "VOID CLIENT 26.3", width / 2, y + 8, 0xFFFFFFFF);
             super.extractRenderState(g, mx, my, pt);
