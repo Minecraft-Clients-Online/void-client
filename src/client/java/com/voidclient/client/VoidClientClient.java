@@ -96,7 +96,7 @@ public class VoidClientClient implements ClientModInitializer {
 
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath("void-client", "reach"), (g, t) -> {
             var c = Minecraft.getInstance();
-            if (!reach || c.player == null) return;
+            if (!reach || c.player == null || c.level == null) return;
             if (c.hitResult != null && c.hitResult.getType() == HitResult.Type.ENTITY) {
                 var target = ((EntityHitResult) c.hitResult).getEntity();
                 if (target instanceof LivingEntity living && living.isAlive()) {
@@ -105,7 +105,8 @@ public class VoidClientClient implements ClientModInitializer {
                         int cx = c.getWindow().getGuiScaledWidth() / 2;
                         int cy = c.getWindow().getGuiScaledHeight() / 2;
                         int r = 8;
-                        int col = 0xFFFF5555;
+                        int light = c.level.getMaxLocalRawBrightness(c.player.blockPosition());
+                        int col = (light >= 8) ? 0xFF7B3FE4 : 0xFFFF5555;
                         g.fill(cx - r, cy - r, cx + r, cy - r + 1, col);
                         g.fill(cx - r, cy + r - 1, cx + r, cy + r, col);
                         g.fill(cx - r, cy - r, cx - r + 1, cy + r, col);
