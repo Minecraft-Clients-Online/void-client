@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.*;
@@ -100,8 +101,17 @@ public class VoidClientClient implements ClientModInitializer {
             if (c.hitResult != null && c.hitResult.getType() == HitResult.Type.ENTITY) {
                 var target = ((EntityHitResult) c.hitResult).getEntity();
                 if (target instanceof LivingEntity living && living.isAlive()) {
+                    double minReach = 0.0;
                     double maxReach = c.player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
-                    if (c.player.getEyePosition().distanceToSqr(c.hitResult.getLocation()) <= maxReach * maxReach) {
+
+                    var attackRange = c.player.getMainHandItem().get(DataComponents.ATTACK_RANGE);
+                    if (attackRange != null) {
+                        minReach = attackRange.minReach();
+                        maxReach = attackRange.maxReach();
+                    }
+
+                    double distSq = c.player.getEyePosition().distanceToSqr(c.hitResult.getLocation());
+                    if (distSq >= minReach * minReach && distSq <= maxReach * maxReach) {
                         int cx = c.getWindow().getGuiScaledWidth() / 2;
                         int cy = c.getWindow().getGuiScaledHeight() / 2;
                         int r = 8;
