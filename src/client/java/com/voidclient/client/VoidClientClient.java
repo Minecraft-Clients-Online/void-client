@@ -96,7 +96,7 @@ public class VoidClientClient implements ClientModInitializer {
 
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath("void-client", "reach"), (g, t) -> {
             var c = Minecraft.getInstance();
-            if (!reach || c.player == null || c.options.hideGui) return;
+            if (!reach || c.player == null) return;
             if (c.hitResult != null && c.hitResult.getType() == HitResult.Type.ENTITY) {
                 var target = ((EntityHitResult) c.hitResult).getEntity();
                 if (target instanceof LivingEntity living && living.isAlive()) {
