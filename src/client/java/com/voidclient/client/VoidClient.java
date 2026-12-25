@@ -122,6 +122,45 @@ g.text(c.font,txt,7,y+2,0xFFFFFFFF,true);y+=15;}
 if(armor)for(var s:SLOTS){ItemStack st=c.player.getItemBySlot(s);if(st.isEmpty())continue;
 int max=st.getMaxDamage(),rem=max-st.getDamageValue();String d=max>0?String.valueOf(rem):"";
 int col=(max>0&&rem<max*0.2f)?0xFFFF5555:(max>0&&rem<max*}
+  g.fill(3,y,25+(d.isEmpty()?0:c.font.width(d)+4),y+18,0x9014141E);g.fill(3,y,5,y+18,0xFF7B3FE4);
+g.item(st,6,y+1);if(!d.isEmpty())g.text(c.font,d,24,y+5,col,true);y+=19;}
+});
+HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,Identifier.fromNamespaceAndPath("void-client","offhand"),(g,t)->{
+var c=Minecraft.getInstance();if(!offhand||c.player==null)return;
+ItemStack st=c.player.getOffhandItem();
+int x=c.getWindow().getGuiScaledWidth()/2-142,y=c.getWindow().getGuiScaledHeight()-21;
+g.fill(x,y,x+22,y+20,0x9014141E);g.fill(x,y,x+2,y+20,st.isEmpty()?0xFFFF5555:0xFF7B3FE4);
+if(!st.isEmpty()){g.item(st,x+4,y+2);
+if(st.getCount()>1){String cnt=String.valueOf(st.getCount());g.text(c.font,cnt,x+20-c.font.width(cnt),y+11,0xFFFFFFFF,true);}
+}else g.text(c.font,"-",x+9,y+6,0xFFFF5555,true);
+});
+HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR,Identifier.fromNamespaceAndPath("void-client","reach"),(g,t)->{
+var c=Minecraft.getInstance();if(!reach||c.player==null||c.level==null)return;
+if(c.hitResult!=null&&c.hitResult.getType()==HitResult.Type.ENTITY){
+var target=((EntityHitResult)c.hitResult).getEntity();
+if(target instanceof LivingEntity living&&living.isAlive()){
+double min=0,max=c.player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+var ar=c.player.getMainHandItem().get(DataComponents.ATTACK_RANGE);
+if(ar!=null){min=ar.minReach();max=ar.maxReach();}
+double ds=c.player.getEyePosition().distanceToSqr(c.hitResult.getLocation());
+if(ds>=min*min&&ds<=max*max){
+int cx=c.getWindow().getGuiScaledWidth()/2,cy=c.getWindow().getGuiScaledHeight()/2,r=8;
+int col=c.level.getMaxLocalRawBrightness(c.player.blockPosition())>=8?0xFF7B3FE4:0xFFFF5555;
+g.fill(cx-r,cy-r,cx+r,cy-r+1,col);g.fill(cx-r,cy+r-1,cx+r,cy+r,col);
+g.fill(cx-r,cy-r,cx-r+1,cy+r,col);g.fill(cx+r-1,cy-r,cx+r,cy+r,col);
+}}}
+});
+HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR,Identifier.fromNamespaceAndPath("void-client","sat"),(g,t)->{
+var c=Minecraft.getInstance();
+if(!sat||c.player==null||c.gameMode==null||!c.gameMode.canHurtPlayer())return;
+int r=c.getWindow().getGuiScaledWidth()/2+91,top=c.getWindow().getGuiScaledHeight()-39;
+float s=c.player.getFoodData().getSaturationLevel();
+for(int i=0;i<10;i++){float pts=s-i*2f;if(pts<=0f)break;
+int x=r-i*8-9;String[] shape=pts>=1.5f?DRUM_FULL:DRUM_HALF;
+for(int py=0;py<9;py++)for(int px=0;px<9;px++)
+if(shape[py].charAt(px)=='X')g.fill(x+px,top+py,x+px+1,top+py+1,0xFFFFD700);}
+});
+}
                                           public static class VoidGui extends Screen{
 private final Screen p;
 private static String section="Combat";
