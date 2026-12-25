@@ -55,7 +55,8 @@ for(int i=0;i<36;i++)if(c.player.getInventory().getItem(i).is(Items.TOTEM_OF_UND
 c.gameMode.handleContainerInput(0,i<9?i+36:i,40,ContainerInput.SWAP,c.player);totemTicks=5;break;}}
 if(autoarmor&&c.gameMode!=null&&totemTicks<=0){
 String[] pieces={"helmet","chestplate","leggings","boots"};
-for(int s=0;s<4;s++){int best=-1,bestTier=tier(c.player.getItemBySlot(SLOTS[s]));
+for(int s=0;s<4;s++){if(SLOTS[s]==EquipmentSlot.CHEST&&c.player.getItemBySlot(SLOTS[s]).is(Items.ELYTRA))continue;
+int best=-1,bestTier=tier(c.player.getItemBySlot(SLOTS[s]));
 for(int i=0;i<36;i++){ItemStack st=c.player.getInventory().getItem(i);
 if(st.getItem().toString().contains(pieces[s])&&tier(st)>bestTier){bestTier=tier(st);best=i;}}
 if(best>=0){int slot=best<9?best+36:best;
