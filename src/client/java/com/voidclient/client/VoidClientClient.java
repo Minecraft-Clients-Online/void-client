@@ -11,13 +11,13 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
-import java.util.*;
 
 public class VoidClient implements ClientModInitializer{
 static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
@@ -36,7 +36,7 @@ while(menuKey.consumeClick())c.gui.setScreen(new VoidGui(c.gui.screen()));
 zoom=zoomKey.isDown();
 if(c.player==null||c.level==null)return;
 if(sprint&&c.player.input.hasForwardImpulse())c.player.setSprinting(true);
-if(step)c.player.setStepHeight(1.5f);else c.player.setStepHeight(0.6f);
+c.player.setStepHeight(step?1.5f:0.6f);
 if(nofall&&c.player.fallDistance>2.5f)c.player.fallDistance=0;
 if(speed&&c.player.onGround()&&c.player.input.hasForwardImpulse()){
 Vec3 v=c.player.getLookAngle();c.player.setDeltaMovement(v.x*0.45,c.player.getDeltaMovement().y,v.z*0.45);}
@@ -52,9 +52,11 @@ registerHud();
 
 static void swap(Minecraft c,int from,int to){
 if(c.gameMode==null)return;
-c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,from<9?from+36:from,0,net.minecraft.world.inventory.ClickType.PICKUP,c.player);
-c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,to<9?to+36:to,0,net.minecraft.world.inventory.ClickType.PICKUP,c.player);
-c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,from<9?from+36:from,0,net.minecraft.world.inventory.ClickType.PICKUP,c.player);
+int f=from<9?from+36:from,t=to<9?to+36:to;
+var click=net.minecraft.world.inventory.ClickType.PICKUP;
+c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,f,0,click,c.player);
+c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,t,0,click,c.player);
+c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,f,0,click,c.player);
 }
 
 static int armorScore(ItemStack s){
@@ -88,9 +90,9 @@ if(hitbox)for(Entity e:c.level.entitiesForRendering()){
 if(e instanceof LivingEntity&&e!=c.player){
 double w=e.getBbWidth()+0.4,h=e.getBbHeight();
 e.setBoundingBox(AABB.ofSize(e.position().add(0,h/2,0),w,h,w));}}
-boolean aiming=c.hitResult!=null&&c.hitResult.getType()==HitResult.Type.ENTITY;
 LivingEntity target=null;
-if(aiming&&((EntityHitResult)c.hitResult).getEntity() instanceof LivingEntity l)target=l;
+if(c.hitResult!=null&&c.hitResult.getType()==HitResult.Type.ENTITY
+&&((EntityHitResult)c.hitResult).getEntity() instanceof LivingEntity l)target=l;
 if(autoweapon&&target!=null){
 int best=c.player.getInventory().getSelectedSlot();double bs=weaponScore(c.player.getMainHandItem());
 for(int i=0;i<9;i++){double sc=weaponScore(c.player.getInventory().getItem(i));
@@ -104,8 +106,7 @@ if(trigger&&target!=null&&target.isAlive()&&c.player.getAttackStrengthScale(0)>=
 c.gameMode.attack(c.player,target);c.player.swing(InteractionHand.MAIN_HAND);
 if(wtap)wtapTicks=2;
 }
-if(wtapTicks>0){wtapTicks--;
-c.options.keyUp.setDown(wtapTicks==0);}
+if(wtapTicks>0){wtapTicks--;c.options.keyUp.setDown(wtapTicks==0);}
 }static void registerHud(){
 HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,Identifier.fromNamespaceAndPath("void-client","hud"),(g,t)->{
 var c=Minecraft.getInstance();if(c.player==null)return;int y=40;
