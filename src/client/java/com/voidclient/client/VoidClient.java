@@ -19,7 +19,7 @@ import net.minecraft.world.phys.*;
 
 public class VoidClient implements ClientModInitializer{
 static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
-static boolean trigger,autocrit,hitbox,wtap,autoweapon;
+static boolean trigger,autocrit,hitbox,wtap,autoweapon,menuWasDown;
 static int wtapTicks,armorDelay;
 static final EquipmentSlot[] SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
 static final String[] DRUM_FULL={"..XXXX...",".XXXXXX..","XXXXXXXX.","XXXXXXXXX","XXXXXXXXX","XXXXXXXXX",".XXXXXXX.","..XXXXX..","...XXX..."};
@@ -29,8 +29,14 @@ static KeyMapping menuKey,zoomKey;
 @Override public void onInitializeClient(){
 menuKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.menu",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,344,KeyMapping.Category.MISC));
 zoomKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.zoom",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,67,KeyMapping.Category.MISC));
+net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->{
+dispatcher.register(net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal("void")
+.executes(ctx->{Minecraft c=Minecraft.getInstance();c.execute(()->c.gui.setScreen(new VoidGui(c.gui.screen())));return 1;}));
+});
 ClientTickEvents.END_CLIENT_TICK.register(c->{
-while(menuKey.consumeClick())c.gui.setScreen(new VoidGui(c.gui.screen()));
+boolean down=menuKey.isDown();
+if(down&&!menuWasDown&&c.gui.screen()==null)c.gui.setScreen(new VoidGui(null));
+menuWasDown=down;
 zoom=zoomKey.isDown();
 if(c.player==null||c.level==null)return;
 if(sprint&&c.player.input.hasForwardImpulse())c.player.setSprinting(true);
