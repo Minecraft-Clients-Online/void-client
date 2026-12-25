@@ -121,7 +121,7 @@ g.fill(3,y,10+c.font.width(txt),y+12,0x9014141E);g.fill(3,y,5,y+12,0xFF7B3FE4);
 g.text(c.font,txt,7,y+2,0xFFFFFFFF,true);y+=15;}
 if(armor)for(var s:SLOTS){ItemStack st=c.player.getItemBySlot(s);if(st.isEmpty())continue;
 int max=st.getMaxDamage(),rem=max-st.getDamageValue();String d=max>0?String.valueOf(rem):"";
-int col=(max>0&&rem<max*0.2f)?0xFFFF5555:(max>0&&rem<max*}
+int col=(max>0&&rem<max*0.2f)?0xFFFF5555:(max>0&&rem<max*
   g.fill(3,y,25+(d.isEmpty()?0:c.font.width(d)+4),y+18,0x9014141E);g.fill(3,y,5,y+18,0xFF7B3FE4);
 g.item(st,6,y+1);if(!d.isEmpty())g.text(c.font,d,24,y+5,col,true);y+=19;}
 });
