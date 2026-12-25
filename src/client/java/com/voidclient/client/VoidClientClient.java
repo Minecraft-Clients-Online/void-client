@@ -31,7 +31,7 @@ private static final EquipmentSlot[] SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHE
 private static final String[] DRUM_FULL={"..XXXX...",".X....X..","X......X.","X......X.","X.....X..",".X...XX..","..XXX..X.",".......XX","........X"};
 private static final String[] DRUM_HALF={".....X...","......X..",".......X.",".......X.","......X..",".....XX..",".......X.",".......XX","........X"};
 private static int tier(ItemStack st){
-if(st.isEmpty())return -1;String n=st.getDescriptionId();
+if(st.isEmpty())return -1;String n=st.getItem().toString();
 if(n.contains("netherite"))return 6;if(n.contains("diamond"))return 5;
 if(n.contains("iron"))return 4;if(n.contains("chainmail"))return 3;
 if(n.contains("golden")||n.contains("turtle"))return 2;
@@ -57,7 +57,7 @@ if(autoarmor&&c.gameMode!=null&&totemTicks<=0){
 String[] pieces={"helmet","chestplate","leggings","boots"};
 for(int s=0;s<4;s++){int best=-1,bestTier=tier(c.player.getItemBySlot(SLOTS[s]));
 for(int i=0;i<36;i++){ItemStack st=c.player.getInventory().getItem(i);
-if(st.getDescriptionId().contains(pieces[s])&&tier(st)>bestTier){bestTier=tier(st);best=i;}}
+if(st.getItem().toString().contains(pieces[s])&&tier(st)>bestTier){bestTier=tier(st);best=i;}}
 if(best>=0){int slot=best<9?best+36:best;
 c.gameMode.handleContainerInput(0,slot,0,ContainerInput.PICKUP,c.player);
 c.gameMode.handleContainerInput(0,5+s,0,ContainerInput.PICKUP,c.player);
