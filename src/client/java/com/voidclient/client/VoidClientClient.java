@@ -107,7 +107,8 @@ c.gameMode.attack(c.player,target);c.player.swing(InteractionHand.MAIN_HAND);
 if(wtap)wtapTicks=2;
 }
 if(wtapTicks>0){wtapTicks--;c.options.keyUp.setDown(wtapTicks==0);}
-}static void registerHud(){
+}
+  static void registerHud(){
 HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,Identifier.fromNamespaceAndPath("void-client","hud"),(g,t)->{
 var c=Minecraft.getInstance();if(c.player==null)return;int y=40;
 if(fps||ping){int p=0;
@@ -156,7 +157,8 @@ int x=r-i*8-9;String[] shape=pts>=1.5f?DRUM_FULL:DRUM_HALF;
 for(int py=0;py<9;py++)for(int px=0;px<9;px++)
 if(shape[py].charAt(px)=='X')g.fill(x+px,top+py,x+px+1,top+py+1,0xFFFFD700);}
 });
-}public static class VoidGui extends Screen{
+  }
+  public static class VoidGui extends Screen{
 private final Screen p;
 private static String section="Combat";
 private static final String[] SECTIONS={"Combat","Movement","Render","Player","HUD","Misc"};
