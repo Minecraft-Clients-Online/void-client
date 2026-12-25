@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
 import java.util.function.*;
@@ -49,9 +49,9 @@ public class VoidClientClient implements ClientModInitializer {
       if(autototem&&c.gameMode!=null&&c.player.getOffhandItem().getItem()!=Items.TOTEM_OF_UNDYING&&++totemTicks>=4){
         totemTicks=0;
         for(int i=9;i<45;i++)if(c.player.inventoryMenu.getSlot(i).getItem().getItem()==Items.TOTEM_OF_UNDYING){
-          c.gameMode.handleInventoryMouseClick(c.player.inventoryMenu.containerId,i,0,ClickType.PICKUP,c.player);
-          c.gameMode.handleInventoryMouseClick(c.player.inventoryMenu.containerId,45,0,ClickType.PICKUP,c.player);
-          c.gameMode.handleInventoryMouseClick(c.player.inventoryMenu.containerId,i,0,ClickType.PICKUP,c.player);
+          c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,i,0,ContainerInput.PICKUP,c.player);
+          c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,45,0,ContainerInput.PICKUP,c.player);
+          c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,i,0,ContainerInput.PICKUP,c.player);
           break;
         }
       }
