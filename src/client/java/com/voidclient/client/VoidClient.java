@@ -17,7 +17,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
 
-class VoidClient implements ClientModInitializer{
+public class VoidClient implements ClientModInitializer{
 static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
 static boolean trigger,autocrit,hitbox,wtap,autoweapon;
 static int wtapTicks,armorDelay;
