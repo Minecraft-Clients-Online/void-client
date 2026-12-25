@@ -144,7 +144,7 @@ int cx=c.getWindow().getGuiScaledWidth()/2,cy=c.getWindow().getGuiScaledHeight()
 int col=c.level.getMaxLocalRawBrightness(c.player.blockPosition())>=8?0xFF7B3FE4:0xFFFF5555;
 g.fill(cx-r,cy-r,cx+r,cy-r+1,col);g.fill(cx-r,cy+r-1,cx+r,cy+r,col);
 g.fill(cx-r,cy-r,cx-r+1,cy+r,col);g.fill(cx+r-1,cy-r,cx+r,cy+r,col);
-}}}}
+}}}
 });
 HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR,Identifier.fromNamespaceAndPath("void-client","sat"),(g,t)->{
 var c=Minecraft.getInstance();
@@ -179,24 +179,4 @@ toggle(mx,my+72,"AutoWeapon",()->autoweapon,v->autoweapon=v);
 case "Movement"->{toggle(mx,my,"Auto-Sprint",()->sprint,v->sprint=v);toggle(mx+128,my,"NoFall",()->nofall,v->nofall=v);toggle(mx,my+24,"Step",()->step,v->step=v);toggle(mx+128,my+24,"Speed",()->speed,v->speed=v);}
 case "Render"->{toggle(mx,my,"Fullbright",()->fb,v->fb=v);toggle(mx+128,my,"Zoom",()->zoom,v->zoom=v);}
 case "Player"->{toggle(mx,my,"AppleSkin",()->sat,v->sat=v);toggle(mx+128,my,"AutoArmor",()->autoarmor,v->autoarmor=v);}
-case "HUD"->{toggle(mx,my,"FPS HUD",()->fps,v->fps=v);toggle(mx+128,my,"Ping HUD",()->ping,v->ping=v);toggle(mx,my+24,"Armor HUD",()->armor,v->armor=v);toggle(mx+128,my+24,"Offhand HUD",()->offhand,v->offhand=v);toggle(mx,my+48,"Reach HUD",()->reach,v->reach=v);}
-case "Misc"->addRenderableWidget(Button.builder(Component.literal("Disable All"),b->{fb=fps=ping=sat=armor=zoom=sprint=reach=offhand=nofall=step=speed=autototem=autoarmor=trigger=autocrit=hitbox=wtap=autoweapon=false;clearWidgets();init();}).bounds(mx,my,120,20).build());
-}
-addRenderableWidget(Button.builder(Component.literal("Close Menu"),b->onClose()).bounds(x+104,y+204,248,20).build());
-}
-private void toggle(int x,int y,String n,java.util.function.Supplier<Boolean> get,java.util.function.Consumer<Boolean> set){
-addRenderableWidget(Button.builder(lbl(n,get.get()),b->{set.accept(!get.get());b.setMessage(lbl(n,get.get()));}).bounds(x,y,120,20).build());
-}
-private Component lbl(String n,boolean on){return Component.literal(n+": "+(on?"§aON":"§cOFF"));}
-@Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
-g.fill(0,0,width,height,0x88000000);
-int x=(width-360)/2,y=(height-240)/2;
-g.fill(x,y,x+360,y+240,0xE614141E);g.fill(x,y,x+360,y+24,0xFF5B2C8E);
-g.fill(x+96,y+24,x+97,y+240,0xFF5B2C8E);
-g.centeredText(font,"VOID CLIENT 26.3",width/2,y+8,0xFFFFFFFF);
-super.extractRenderState(g,mx,my,pt);
-}
-@Override public void onClose(){if(minecraft!=null)minecraft.gui.setScreen(p);}
-@Override public boolean isPauseScreen(){return false;}
-}
-}
+case "HUD"->{toggle(mx,my,"FPS HUD",()->fps,v->fps=v);toggle(mx+128,my,"Ping HUD",()->ping,v->ping=v);toggle(mx,my+24,"Armor HUD",()->armor,v->armor=v);toggle(mx+
