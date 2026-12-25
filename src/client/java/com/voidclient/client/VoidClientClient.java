@@ -1,77 +1,113 @@
-package com.voidclient.client;
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.brigadier.Command;
+package com.voidclient;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.*;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.*;
 import net.minecraft.client.*;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
-public class VoidClientClient implements ClientModInitializer {
-public static KeyMapping key;
-public static boolean fb=false,fps=true,ping=true,zoom=false,sprint=false,armor=true,sat=true,reach=true,offhand=true;
-public static boolean nofall=false,step=false,speed=false,autototem=false,autoarmor=false;
-private static int fov=70,ticks=0,totemTicks=0;
-private static boolean zooming=false;
-private static final EquipmentSlot[] SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
-private static final String[] DRUM_FULL={"..XXXX...",".X....X..","X......X.","X......X.","X.....X..",".X...XX..","..XXX..X.",".......XX","........X"};
-private static final String[] DRUM_HALF={".....X...","......X..",".......X.",".......X.","......X..",".....XX..",".......X.",".......XX","........X"};
-private static int tier(ItemStack st){
-if(st.isEmpty())return -1;String n=st.getItem().toString();
-if(n.contains("netherite"))return 6;if(n.contains("diamond"))return 5;
-if(n.contains("iron"))return 4;if(n.contains("chainmail"))return 3;
-if(n.contains("golden")||n.contains("turtle"))return 2;
-if(n.contains("leather"))return 1;return 0;}
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
+import java.util.*;
+
+public class VoidClient implements ClientModInitializer{
+static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
+static boolean trigger,autocrit,hitbox,wtap,autoweapon;
+static int wtapTicks,armorDelay;
+static final EquipmentSlot[] SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+static final String[] DRUM_FULL={"..XXXX...",".XXXXXX..","XXXXXXXX.","XXXXXXXXX","XXXXXXXXX","XXXXXXXXX",".XXXXXXX.","..XXXXX..","...XXX..."};
+static final String[] DRUM_HALF={"..XXXX...",".XXXX....","XXXX.....","XXXX.....","XXXX.....","XXXX.....",".XXXX....","..XXX....","...X....."};
+static KeyMapping menuKey,zoomKey;
+
 @Override public void onInitializeClient(){
-var cat=KeyMapping.Category.register(Identifier.fromNamespaceAndPath("void-client","main"));
-key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void-client.clickgui",InputConstants.Type.KEYBOARD,InputConstants.KEY_RSHIFT,cat));
+menuKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.menu",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_RIGHT_SHIFT,KeyMapping.Category.MISC));
+zoomKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.zoom",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_C,KeyMapping.Category.MISC));
 ClientTickEvents.END_CLIENT_TICK.register(c->{
-while(key.consumeClick())if(c.gui.screen()==null)c.gui.setScreen(new VoidGui(null));
-if(c.player!=null){
-if(fb&&!c.player.hasEffect(MobEffects.NIGHT_VISION))c.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION,-1,0,false,false,false));
-else if(!fb&&c.player.hasEffect(MobEffects.NIGHT_VISION)){var e=c.player.getEffect(MobEffects.NIGHT_VISION);if(e!=null&&e.isInfiniteDuration())c.player.removeEffect(MobEffects.NIGHT_VISION);}
-if(c.options!=null){
-if(sprint&&c.options.keyUp.isDown()&&!c.player.isShiftKeyDown()){if(++ticks>=7)c.options.keySprint.setDown(true);}
-else if(ticks>0){ticks=0;c.options.keySprint.setDown(false);}}
-if(nofall&&!c.player.isFallFlying()&&!c.player.getMainHandItem().is(Items.MACE)&&c.player.fallDistance>2.5&&c.getConnection()!=null){c.getConnection().send(new ServerboundMovePlayerPacket.StatusOnly(true,false));c.player.fallDistance=0;}
-var sa=c.player.getAttribute(Attributes.STEP_HEIGHT);if(sa!=null)sa.setBaseValue(step?1.1:0.6);
-var sp=c.player.getAttribute(Attributes.MOVEMENT_SPEED);if(sp!=null)sp.setBaseValue(speed?0.16:0.1);
-if(autototem&&c.gameMode!=null&&--totemTicks<=0&&!c.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)){
-for(int i=0;i<36;i++)if(c.player.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)){
-c.gameMode.handleContainerInput(0,i<9?i+36:i,40,ContainerInput.SWAP,c.player);totemTicks=5;break;}}
-if(autoarmor&&c.gameMode!=null&&totemTicks<=0){
-String[] pieces={"helmet","chestplate","leggings","boots"};
-for(int s=0;s<4;s++){if(SLOTS[s]==EquipmentSlot.CHEST&&c.player.getItemBySlot(SLOTS[s]).is(Items.ELYTRA))continue;
-int best=-1,bestTier=tier(c.player.getItemBySlot(SLOTS[s]));
-for(int i=0;i<36;i++){ItemStack st=c.player.getInventory().getItem(i);
-if(st.getItem().toString().contains(pieces[s])&&tier(st)>bestTier){bestTier=tier(st);best=i;}}
-if(best>=0){int slot=best<9?best+36:best;
-c.gameMode.handleContainerInput(0,slot,0,ContainerInput.PICKUP,c.player);
-c.gameMode.handleContainerInput(0,5+s,0,ContainerInput.PICKUP,c.player);
-c.gameMode.handleContainerInput(0,slot,0,ContainerInput.PICKUP,c.player);
-totemTicks=5;break;}}}
-}
-if(c.options!=null){
-if(zoom&&!zooming){fov=c.options.fov().get();c.options.fov().set(25);c.options.smoothCamera=true;zooming=true;}
-else if(!zoom&&zooming){c.options.fov().set(fov);c.options.smoothCamera=false;zooming=false;}}
+while(menuKey.consumeClick())c.gui.setScreen(new VoidGui(c.gui.screen()));
+zoom=zoomKey.isDown();
+if(c.player==null||c.level==null)return;
+if(sprint&&c.player.input.hasForwardImpulse())c.player.setSprinting(true);
+if(step)c.player.setStepHeight(1.5f);else c.player.setStepHeight(0.6f);
+if(nofall&&c.player.fallDistance>2.5f)c.player.fallDistance=0;
+if(speed&&c.player.onGround()&&c.player.input.hasForwardImpulse()){
+Vec3 v=c.player.getLookAngle();c.player.setDeltaMovement(v.x*0.45,c.player.getDeltaMovement().y,v.z*0.45);}
+if(fb)c.options.gamma().set(15.0);
+if(autototem&&c.player.getOffhandItem().isEmpty())
+for(int i=0;i<36;i++){ItemStack s=c.player.getInventory().getItem(i);
+if(s.is(Items.TOTEM_OF_UNDYING)){swap(c,i,40);break;}}
+if(autoarmor&&--armorDelay<=0){armorDelay=5;autoArmor(c);}
+combat(c);
 });
-ClientCommandRegistrationCallback.EVENT.register((d,r)->d.register(ClientCommands.literal("void").executes(ctx->{
-var c=ctx.getSource().getClient();c.execute(()->c.gui.setScreen(new VoidGui(c.gui.screen())));return Command.SINGLE_SUCCESS;
-})));HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,Identifier.fromNamespaceAndPath("void-client","hud"),(g,t)->{
+registerHud();
+}
+
+static void swap(Minecraft c,int from,int to){
+if(c.gameMode==null)return;
+c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,from<9?from+36:from,0,net.minecraft.world.inventory.ClickType.PICKUP,c.player);
+c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,to<9?to+36:to,0,net.minecraft.world.inventory.ClickType.PICKUP,c.player);
+c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,from<9?from+36:from,0,net.minecraft.world.inventory.ClickType.PICKUP,c.player);
+}
+
+static int armorScore(ItemStack s){
+var eq=s.get(DataComponents.EQUIPPABLE);if(eq==null)return -1;
+int score=0;var mods=s.get(DataComponents.ATTRIBUTE_MODIFIERS);
+if(mods!=null)for(var m:mods.modifiers())score+=(int)(m.modifier().amount()*10);
+return score;
+}
+static void autoArmor(Minecraft c){
+for(var slot:SLOTS){
+ItemStack cur=c.player.getItemBySlot(slot);
+if(slot==EquipmentSlot.CHEST&&cur.is(Items.ELYTRA))continue;
+int best=-1,bestScore=armorScore(cur);
+for(int i=0;i<36;i++){ItemStack s=c.player.getInventory().getItem(i);
+var eq=s.get(DataComponents.EQUIPPABLE);
+if(eq==null||eq.slot()!=slot||s.is(Items.ELYTRA))continue;
+int sc=armorScore(s);if(sc>bestScore){bestScore=sc;best=i;}}
+if(best!=-1){int armorSlot=switch(slot){case HEAD->39;case CHEST->38;case LEGS->37;default->36;};
+swap(c,best,armorSlot);return;}
+}
+}
+
+static double weaponScore(ItemStack s){
+double d=0;var mods=s.get(DataComponents.ATTRIBUTE_MODIFIERS);
+if(mods!=null)for(var m:mods.modifiers())
+if(m.attribute().equals(Attributes.ATTACK_DAMAGE))d+=m.modifier().amount();
+return d;
+}
+static void combat(Minecraft c){
+if(hitbox)for(Entity e:c.level.entitiesForRendering()){
+if(e instanceof LivingEntity&&e!=c.player){
+double w=e.getBbWidth()+0.4,h=e.getBbHeight();
+e.setBoundingBox(AABB.ofSize(e.position().add(0,h/2,0),w,h,w));}}
+boolean aiming=c.hitResult!=null&&c.hitResult.getType()==HitResult.Type.ENTITY;
+LivingEntity target=null;
+if(aiming&&((EntityHitResult)c.hitResult).getEntity() instanceof LivingEntity l)target=l;
+if(autoweapon&&target!=null){
+int best=c.player.getInventory().getSelectedSlot();double bs=weaponScore(c.player.getMainHandItem());
+for(int i=0;i<9;i++){double sc=weaponScore(c.player.getInventory().getItem(i));
+if(sc>bs){bs=sc;best=i;}}
+c.player.getInventory().setSelectedSlot(best);
+}
+if(autocrit&&target!=null&&c.player.onGround()&&c.player.getAttackStrengthScale(0)>0.9f)
+c.player.jumpFromGround();
+if(trigger&&target!=null&&target.isAlive()&&c.player.getAttackStrengthScale(0)>=1f
+&&(!autocrit||!c.player.onGround())){
+c.gameMode.attack(c.player,target);c.player.swing(InteractionHand.MAIN_HAND);
+if(wtap)wtapTicks=2;
+}
+if(wtapTicks>0){wtapTicks--;
+c.options.keyUp.setDown(wtapTicks==0);}
+}static void registerHud(){
+HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS,Identifier.fromNamespaceAndPath("void-client","hud"),(g,t)->{
 var c=Minecraft.getInstance();if(c.player==null)return;int y=40;
 if(fps||ping){int p=0;
 if(ping&&c.getConnection()!=null){PlayerInfo i=c.getConnection().getPlayerInfo(c.player.getUUID());if(i!=null)p=i.getLatency();}
@@ -107,7 +143,7 @@ int cx=c.getWindow().getGuiScaledWidth()/2,cy=c.getWindow().getGuiScaledHeight()
 int col=c.level.getMaxLocalRawBrightness(c.player.blockPosition())>=8?0xFF7B3FE4:0xFFFF5555;
 g.fill(cx-r,cy-r,cx+r,cy-r+1,col);g.fill(cx-r,cy+r-1,cx+r,cy+r,col);
 g.fill(cx-r,cy-r,cx-r+1,cy+r,col);g.fill(cx+r-1,cy-r,cx+r,cy+r,col);
-}}}
+}}}}
 });
 HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR,Identifier.fromNamespaceAndPath("void-client","sat"),(g,t)->{
 var c=Minecraft.getInstance();
@@ -121,7 +157,7 @@ if(shape[py].charAt(px)=='X')g.fill(x+px,top+py,x+px+1,top+py+1,0xFFFFD700);}
 });
 }public static class VoidGui extends Screen{
 private final Screen p;
-private static String section="HUD";
+private static String section="Combat";
 private static final String[] SECTIONS={"Combat","Movement","Render","Player","HUD","Misc"};
 public VoidGui(Screen p){super(Component.literal("Void Client"));this.p=p;}
 @Override protected void init(){
@@ -130,12 +166,20 @@ for(int i=0;i<SECTIONS.length;i++){String s=SECTIONS[i];
 addRenderableWidget(Button.builder(Component.literal((s.equals(section)?"§d> ":"")+s),b->{section=s;clearWidgets();init();}).bounds(x+8,y+34+i*24,84,20).build());}
 int mx=x+104,my=y+34;
 switch(section){
-case "Combat"->{toggle(mx,my,"AutoTotem",()->autototem,v->autototem=v);toggle(mx+128,my,"Reach HUD",()->reach,v->reach=v);}
+case "Combat"->{
+toggle(mx,my,"AutoTotem",()->autototem,v->autototem=v);
+toggle(mx+128,my,"Reach HUD",()->reach,v->reach=v);
+toggle(mx,my+24,"TriggerBot",()->trigger,v->trigger=v);
+toggle(mx+128,my+24,"AutoCrit",()->autocrit,v->autocrit=v);
+toggle(mx,my+48,"Hitboxes",()->hitbox,v->hitbox=v);
+toggle(mx+128,my+48,"WTap",()->wtap,v->wtap=v);
+toggle(mx,my+72,"AutoWeapon",()->autoweapon,v->autoweapon=v);
+}
 case "Movement"->{toggle(mx,my,"Auto-Sprint",()->sprint,v->sprint=v);toggle(mx+128,my,"NoFall",()->nofall,v->nofall=v);toggle(mx,my+24,"Step",()->step,v->step=v);toggle(mx+128,my+24,"Speed",()->speed,v->speed=v);}
 case "Render"->{toggle(mx,my,"Fullbright",()->fb,v->fb=v);toggle(mx+128,my,"Zoom",()->zoom,v->zoom=v);}
 case "Player"->{toggle(mx,my,"AppleSkin",()->sat,v->sat=v);toggle(mx+128,my,"AutoArmor",()->autoarmor,v->autoarmor=v);}
 case "HUD"->{toggle(mx,my,"FPS HUD",()->fps,v->fps=v);toggle(mx+128,my,"Ping HUD",()->ping,v->ping=v);toggle(mx,my+24,"Armor HUD",()->armor,v->armor=v);toggle(mx+128,my+24,"Offhand HUD",()->offhand,v->offhand=v);toggle(mx,my+48,"Reach HUD",()->reach,v->reach=v);}
-case "Misc"->addRenderableWidget(Button.builder(Component.literal("Disable All"),b->{fb=fps=ping=sat=armor=zoom=sprint=reach=offhand=nofall=step=speed=autototem=autoarmor=false;clearWidgets();init();}).bounds(mx,my,120,20).build());
+case "Misc"->addRenderableWidget(Button.builder(Component.literal("Disable All"),b->{fb=fps=ping=sat=armor=zoom=sprint=reach=offhand=nofall=step=speed=autototem=autoarmor=trigger=autocrit=hitbox=wtap=autoweapon=false;clearWidgets();init();}).bounds(mx,my,120,20).build());
 }
 addRenderableWidget(Button.builder(Component.literal("Close Menu"),b->onClose()).bounds(x+104,y+204,248,20).build());
 }
