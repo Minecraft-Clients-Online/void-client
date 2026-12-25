@@ -17,7 +17,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
 
-public class VoidClient implements ClientModInitializer{
+class VoidClient implements ClientModInitializer{
 static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
 static boolean trigger,autocrit,hitbox,wtap,autoweapon;
 static int wtapTicks,armorDelay;
@@ -27,8 +27,8 @@ static final String[] DRUM_HALF={"..XXXX...",".XXXX....","XXXX.....","XXXX....."
 static KeyMapping menuKey,zoomKey;
 
 @Override public void onInitializeClient(){
-menuKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.menu",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT,KeyMapping.Category.MISC));
-zoomKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.zoom",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,org.lwjgl.glfw.GLFW.GLFW_KEY_C,KeyMapping.Category.MISC));
+menuKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.menu",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,344,KeyMapping.Category.MISC));
+zoomKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.zoom",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,67,KeyMapping.Category.MISC));
 ClientTickEvents.END_CLIENT_TICK.register(c->{
 while(menuKey.consumeClick())c.gui.setScreen(new VoidGui(c.gui.screen()));
 zoom=zoomKey.isDown();
@@ -103,7 +103,7 @@ c.player.jumpFromGround();
 if(trigger&&target!=null&&target.isAlive()&&c.player.getAttackStrengthScale(0)>=1f
 &&(!autocrit||!c.player.onGround())){
 c.gameMode.attack(c.player,target);
-c.player.swing(InteractionHand.MAIN_HAND,net.minecraft.world.entity.SwingAnimation.DEFAULT,true);
+c.player.swing(InteractionHand.MAIN_HAND,null,true);
 if(wtap)wtapTicks=2;
 }
 if(wtapTicks>0){wtapTicks--;c.options.keyUp.setDown(wtapTicks==0);}
