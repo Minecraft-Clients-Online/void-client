@@ -16,8 +16,6 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
-import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
 
 public class VoidClient implements ClientModInitializer{
 static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
@@ -29,14 +27,15 @@ static final String[] DRUM_HALF={"..XXXX...",".XXXX....","XXXX.....","XXXX....."
 static KeyMapping menuKey,zoomKey;
 
 @Override public void onInitializeClient(){
-menuKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.menu",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_RIGHT_SHIFT,KeyMapping.Category.MISC));
-zoomKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.zoom",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_C,KeyMapping.Category.MISC));
+menuKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.menu",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT,KeyMapping.Category.MISC));
+zoomKey=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.void.zoom",com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,org.lwjgl.glfw.GLFW.GLFW_KEY_C,KeyMapping.Category.MISC));
 ClientTickEvents.END_CLIENT_TICK.register(c->{
 while(menuKey.consumeClick())c.gui.setScreen(new VoidGui(c.gui.screen()));
 zoom=zoomKey.isDown();
 if(c.player==null||c.level==null)return;
 if(sprint&&c.player.input.hasForwardImpulse())c.player.setSprinting(true);
-c.player.setStepHeight(step?1.5f:0.6f);
+var stepAttr=c.player.getAttribute(Attributes.STEP_HEIGHT);
+if(stepAttr!=null)stepAttr.setBaseValue(step?1.5:0.6);
 if(nofall&&c.player.fallDistance>2.5f)c.player.fallDistance=0;
 if(speed&&c.player.onGround()&&c.player.input.hasForwardImpulse()){
 Vec3 v=c.player.getLookAngle();c.player.setDeltaMovement(v.x*0.45,c.player.getDeltaMovement().y,v.z*0.45);}
@@ -53,7 +52,7 @@ registerHud();
 static void swap(Minecraft c,int from,int to){
 if(c.gameMode==null)return;
 int f=from<9?from+36:from,t=to<9?to+36:to;
-var click=net.minecraft.world.inventory.ClickType.PICKUP;
+var click=net.minecraft.world.inventory.ContainerInput.PICKUP;
 c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,f,0,click,c.player);
 c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,t,0,click,c.player);
 c.gameMode.handleContainerInput(c.player.inventoryMenu.containerId,f,0,click,c.player);
@@ -103,7 +102,8 @@ if(autocrit&&target!=null&&c.player.onGround()&&c.player.getAttackStrengthScale(
 c.player.jumpFromGround();
 if(trigger&&target!=null&&target.isAlive()&&c.player.getAttackStrengthScale(0)>=1f
 &&(!autocrit||!c.player.onGround())){
-c.gameMode.attack(c.player,target);c.player.swing(InteractionHand.MAIN_HAND);
+c.gameMode.attack(c.player,target);
+c.player.swing(InteractionHand.MAIN_HAND,net.minecraft.world.entity.SwingAnimation.DEFAULT,true);
 if(wtap)wtapTicks=2;
 }
 if(wtapTicks>0){wtapTicks--;c.options.keyUp.setDown(wtapTicks==0);}
