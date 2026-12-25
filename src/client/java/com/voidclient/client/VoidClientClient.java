@@ -43,7 +43,7 @@ public class VoidClientClient implements ClientModInitializer {
         if(zoom&&!zooming){fov=c.options.fov().get();c.options.fov().set(30);zooming=true;}
         else if(!zoom&&zooming){c.options.fov().set(fov);zooming=false;}
       }
-      if(nofall&&!c.player.getMainHandItem().is(Items.MACE)&&c.player.fallDistance>2.5f&&c.getConnection()!=null){c.getConnection().send(new ServerboundMovePlayerPacket.StatusOnly(true,false));c.player.fallDistance=0;}
+      if(nofall&&!c.player.isFallFlying()&&!c.player.getMainHandItem().is(Items.MACE)&&c.player.fallDistance>2.5f&&c.getConnection()!=null){c.getConnection().send(new ServerboundMovePlayerPacket.StatusOnly(true,false));c.player.fallDistance=0;}
       var sa=c.player.getAttribute(Attributes.STEP_HEIGHT);if(sa!=null)sa.setBaseValue(step?1.1:0.6);
       var sp=c.player.getAttribute(Attributes.MOVEMENT_SPEED);if(sp!=null)sp.setBaseValue(speed?0.14:0.1);
       if(autototem&&c.gameMode!=null&&c.player.getOffhandItem().getItem()!=Items.TOTEM_OF_UNDYING&&++totemTicks>=4){
