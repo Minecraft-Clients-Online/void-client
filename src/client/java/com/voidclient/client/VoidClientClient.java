@@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
 public class VoidClientClient implements ClientModInitializer {
@@ -52,16 +52,16 @@ var sa=c.player.getAttribute(Attributes.STEP_HEIGHT);if(sa!=null)sa.setBaseValue
 var sp=c.player.getAttribute(Attributes.MOVEMENT_SPEED);if(sp!=null)sp.setBaseValue(speed?0.16:0.1);
 if(autototem&&c.gameMode!=null&&--totemTicks<=0&&!c.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)){
 for(int i=0;i<36;i++)if(c.player.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)){
-c.gameMode.handleInventoryMouseClick(0,i<9?i+36:i,40,ClickType.SWAP,c.player);totemTicks=5;break;}}
+c.gameMode.handleContainerInput(0,i<9?i+36:i,40,ContainerInput.SWAP,c.player);totemTicks=5;break;}}
 if(autoarmor&&c.gameMode!=null&&totemTicks<=0){
 String[] pieces={"helmet","chestplate","leggings","boots"};
 for(int s=0;s<4;s++){int best=-1,bestTier=tier(c.player.getItemBySlot(SLOTS[s]));
 for(int i=0;i<36;i++){ItemStack st=c.player.getInventory().getItem(i);
 if(st.getDescriptionId().contains(pieces[s])&&tier(st)>bestTier){bestTier=tier(st);best=i;}}
 if(best>=0){int slot=best<9?best+36:best;
-c.gameMode.handleInventoryMouseClick(0,slot,0,ClickType.PICKUP,c.player);
-c.gameMode.handleInventoryMouseClick(0,5+s,0,ClickType.PICKUP,c.player);
-c.gameMode.handleInventoryMouseClick(0,slot,0,ClickType.PICKUP,c.player);
+c.gameMode.handleContainerInput(0,slot,0,ContainerInput.PICKUP,c.player);
+c.gameMode.handleContainerInput(0,5+s,0,ContainerInput.PICKUP,c.player);
+c.gameMode.handleContainerInput(0,slot,0,ContainerInput.PICKUP,c.player);
 totemTicks=5;break;}}}
 }
 if(c.options!=null){
@@ -106,7 +106,7 @@ int cx=c.getWindow().getGuiScaledWidth()/2,cy=c.getWindow().getGuiScaledHeight()
 int col=c.level.getMaxLocalRawBrightness(c.player.blockPosition())>=8?0xFF7B3FE4:0xFFFF5555;
 g.fill(cx-r,cy-r,cx+r,cy-r+1,col);g.fill(cx-r,cy+r-1,cx+r,cy+r,col);
 g.fill(cx-r,cy-r,cx-r+1,cy+r,col);g.fill(cx+r-1,cy-r,cx+r,cy+r,col);
-}}}}
+}}}
 });
 HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR,Identifier.fromNamespaceAndPath("void-client","sat"),(g,t)->{
 var c=Minecraft.getInstance();
