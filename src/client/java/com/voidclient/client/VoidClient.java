@@ -105,7 +105,7 @@ c.player.getInventory().setSelectedSlot(best);
 if(autocrit&&target!=null&&c.player.onGround()&&c.player.getAttackStrengthScale(0)>0.9f)
 c.player.jumpFromGround();
 if(trigger&&target!=null&&target.isAlive()&&c.player.getAttackStrengthScale(0)>=1f
-&&(!autocrit||!c.player.onGround())){
+&&(!autocrit||(!c.player.onGround()&&c.player.getDeltaMovement().y<-0.08))){
 c.gameMode.attack(c.player,target);
 if(wtap)wtapTicks=2;
 }
