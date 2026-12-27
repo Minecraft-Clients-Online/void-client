@@ -19,7 +19,7 @@ import net.minecraft.world.phys.*;
 
 public class VoidClient implements ClientModInitializer{
 static boolean fb,fps=true,ping=true,sat=true,armor=true,zoom,sprint,reach=true,offhand=true,nofall,step,speed,autototem,autoarmor;
-static boolean trigger,autocrit,hitbox,wtap,autoweapon,menuWasDown;
+static boolean trigger,autocrit,hitbox,wtap,autoweapon,macedmg,speardmg,menuWasDown;
 static int wtapTicks,armorDelay;
 static final EquipmentSlot[] SLOTS={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
 static final String[] DRUM_FULL={"..XXXX...",".XXXXXX..","XXXXXXXX.","XXXXXXXXX","XXXXXXXXX","XXXXXXXXX",".XXXXXXX.","..XXXXX..","...XXX..."};
@@ -102,6 +102,14 @@ for(int i=0;i<9;i++){double sc=weaponScore(c.player.getInventory().getItem(i));
 if(sc>bs){bs=sc;best=i;}}
 c.player.getInventory().setSelectedSlot(best);
 }
+  if(target!=null&&(macedmg||speardmg)){
+boolean falling=!c.player.onGround()&&c.player.getDeltaMovement().y<-0.08&&c.player.fallDistance>1.5f;
+double spd=Math.hypot(c.player.getDeltaMovement().x,c.player.getDeltaMovement().z);
+String want=(macedmg&&falling)?"mace":(speardmg&&c.player.isSprinting()&&spd>0.25)?"spear":null;
+if(want!=null)for(int i=0;i<9;i++)
+if(c.player.getInventory().getItem(i).getItem().toString().contains(want)){
+c.player.getInventory().setSelectedSlot(i);break;}
+  }
 if(autocrit&&target!=null&&c.player.onGround()&&c.player.getAttackStrengthScale(0)>0.9f)
 c.player.jumpFromGround();
 if(trigger&&target!=null&&target.isAlive()&&c.player.getAttackStrengthScale(0)>=1f
@@ -173,6 +181,8 @@ addRenderableWidget(Button.builder(Component.literal((s.equals(section)?"§d> ":
 int mx=x+104,my=y+34;
 switch(section){
 case "Combat"->{
+toggle(mx+128,my+72,"MaceDmg",()->macedmg,v->macedmg=v);
+toggle(mx,my+96,"SpearDmg",()->speardmg,v->speardmg=v);
 toggle(mx,my,"AutoTotem",()->autototem,v->autototem=v);
 toggle(mx+128,my,"Reach HUD",()->reach,v->reach=v);
 toggle(mx,my+24,"TriggerBot",()->trigger,v->trigger=v);
@@ -185,7 +195,8 @@ case "Movement"->{toggle(mx,my,"Auto-Sprint",()->sprint,v->sprint=v);toggle(mx+1
 case "Render"->{toggle(mx,my,"Fullbright",()->fb,v->fb=v);toggle(mx+128,my,"Zoom",()->zoom,v->zoom=v);}
 case "Player"->{toggle(mx,my,"AppleSkin",()->sat,v->sat=v);toggle(mx+128,my,"AutoArmor",()->autoarmor,v->autoarmor=v);}
 case "HUD"->{toggle(mx,my,"FPS HUD",()->fps,v->fps=v);toggle(mx+128,my,"Ping HUD",()->ping,v->ping=v);toggle(mx,my+24,"Armor HUD",()->armor,v->armor=v);toggle(mx+128,my+24,"Offhand HUD",()->offhand,v->offhand=v);toggle(mx,my+48,"Reach HUD",()->reach,v->reach=v);}
-case "Misc"->addRenderableWidget(Button.builder(Component.literal("Disable All"),b->{fb=fps=ping=sat=armor=zoom=sprint=reach=offhand=nofall=step=speed=autototem=autoarmor=trigger=autocrit=hitbox=wtap=autoweapon=false;clearWidgets();init();}).bounds(mx,my,120,20).build());
+case "Misc"->{addRenderableWidget(Button.builder(Component.literal("Disable All"),b->{fb=fps=ping=sat=armor=zoom=sprint=reach=offhand=nofall=step=speed=autototem=autoarmor=trigger=autocrit=hitbox=wtap=autoweapon=macedmg=speardmg=false;clearWidgets();init();}).bounds(mx,my,120,20).build());
+addRenderableWidget(Button.builder(Component.literal("Enable All"),b->{fb=fps=ping=sat=armor=sprint=reach=offhand=nofall=step=speed=autototem=autoarmor=trigger=autocrit=hitbox=wtap=autoweapon=macedmg=speardmg=true;clearWidgets();init();}).bounds(mx+128,my,120,20).build());}
 }
 addRenderableWidget(Button.builder(Component.literal("Close Menu"),b->onClose()).bounds(x+104,y+204,248,20).build());
 }
